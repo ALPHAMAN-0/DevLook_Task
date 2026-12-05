@@ -1,0 +1,25 @@
+# 11. Risks and technical debt
+
+This section lists the risks and the shortcuts that the code, the config, the README and the git history show. The highest priority comes first. Each mitigation is a suggestion. None has been applied.
+
+| ID | Risk or debt | Evidence | Impact | Suggested mitigation |
+|----|--------------|----------|--------|----------------------|
+| R-15 | The git history shows code that was injected and later removed. Commit `1c49c46` (2026-10-31) removed a remote-code loader from the Vite config. Commit `e20fcb7` (2026-11-01) removed injected files, including a `.vscode` task file, a stray `init` file and a change to `mobile version/package.json`. The current files show no loader and no install-time scripts, and the bundle has no `eval`. This review is a read-only check, not an audit. | `git log` (commits `1c49c46`, `e20fcb7`), `mobile version/vite.config.js`, `mobile version/package.json` | High | Review every change to the Vite config, the manifest and the lock file before it is merged. Install with `npm ci` from the lock file only. Check the published bundle after each change to dependencies. |
+| R-14 | Publishing happens on every push to `main`, with no review step in the workflow. A bad commit goes live at once. | `.github/workflows/deploy.yml` | High | Protect `main` with required reviews, or publish from a release tag. |
+| R-09 | Content is copied from riseatseven.com, including client names, award claims, the team and the news authors. Their use rights are not recorded. | Content constants in the component files, `README.md` | High | Confirm permission with the content owner, or replace the content with placeholders. |
+| R-08 | Third-party images and avatars load from hosts the repository does not control. | `Hero.jsx`, `AgencyBehind.jsx`, `FeaturedWork.jsx`, `Services.jsx`, `WhatsNext.jsx` | Medium | Copy the assets into `mobile version/public` if the rights allow it. Check the rights first. |
+| R-04 | No automated tests or lint. The page has no test that a visitor can open the menu. | `mobile version/package.json` has only the `dev`, `build` and `preview` scripts | Medium | Add a build check in CI at least. A smoke test for the menu would catch regressions. |
+| R-01 | Most links do nothing when clicked. The menu, footer and card links are blocked. | `preventDefault` in `Header.jsx`, `FloatingHeader.jsx`, `Footer.jsx`, `CtaButtons.jsx`, `Services.jsx`, `FeaturedWork.jsx`, `WhatsNext.jsx`, `AgencyBehind.jsx` (all under `mobile version/src/components/`) | Medium | Decide whether links should work. If they should, remove the handlers. If not, render them as plain text. |
+| R-05 | The newsletter form does nothing. The submit button is disabled. | `Footer.jsx` | Medium | Wire the form to a service, or remove it until it works. |
+| R-02 | The README describes files that are not in the repository. The refresh step and the injection approach depend on them. | The README names LegacyPage.jsx, public/riseatseven.html and public/dist. None of these exist. The only build folder is `mobile version/dist`. | Medium | Update the README to match the code, or restore the files. |
+| R-03 | The README's "pixel-accurate" claim cannot be checked in the repository. No visual test exists. | `README.md`, no test files in the repository | Low | Add a screenshot comparison step, or describe the goal as approximate. |
+| R-06 | Two buttons have no action: "View All Services" and "Explore More Thoughts". | `Services.jsx`, `WhatsNext.jsx` | Low | Add a target, or mark them as not yet available. |
+| R-07 | Build output is in the repository. The root ignore rule for `dist` matches only the repository-root folder, not `mobile version/dist`. | `.gitignore`, `mobile version/dist` | Low | Ignore `mobile version/dist`, or remove it from the repository and rely on CI. |
+| R-11 | Node version mismatch. The README asks for Node 18 or later, but CI uses Node 20. | `README.md`, `.github/workflows/deploy.yml` | Low | State one supported version, and test it. |
+| R-12 | Random hero background. Each load can show a different image, so renders differ between runs. | `Hero.jsx` (`Math.random` in `useMemo`) | Low | Fix the choice with a constant or a date rule if the page must be stable. |
+| R-13 | The `--vh` variable is defined in `styles.css`, but no file in the repository sets it. The `h-screen-fix` class relies on it. | `mobile version/src/styles.css` | Low | Either set `--vh` in code, or remove the variable and use `svh` units only. |
+| R-10 | Dead code: `Marquee.jsx` is not imported. | `mobile version/src/components/Marquee.jsx` | Low | Delete it, or use it. |
+
+**Notes on the list.** R-15 comes from commit subjects and file diffs in the history, and was checked by reading the current files. The history is not rewritten here. Rewriting it would need the owner's decision.
+
+**Evidence:** `.github/workflows/deploy.yml`, `README.md`, `.gitignore`, `mobile version/package.json`, `mobile version/vite.config.js`, `mobile version/src/components/`, `mobile version/src/styles.css`, git log
